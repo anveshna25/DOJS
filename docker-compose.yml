@@ -1,0 +1,134 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-dojs}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dojs_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-dojs}
+    ports:
+      - "5432:5432"
+    volumes:
+      - dojs_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-dojs} -d ${POSTGRES_DB:-dojs}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - dojs_redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build:
+      context: .
+      dockerfile: docker/backend.Dockerfile
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-dojs}:${POSTGRES_PASSWORD:-dojs_dev_password}@postgres:5432/${POSTGRES_DB:-dojs}?schema=public
+      REDIS_URL: redis://redis:6379
+      CORS_ORIGIN: http://localhost:5174
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-change-me-access-secret-min-32-chars}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-change-me-refresh-secret-min-32-chars}
+      WORKER_REGISTRATION_SECRET: ${WORKER_REGISTRATION_SECRET:-change-me-worker-registration-secret}
+    ports:
+      - "4000:4000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:4000/api/v1/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  scheduler:
+    build:
+      context: .
+      dockerfile: docker/scheduler.Dockerfile
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://${POSTGRES_USER:-dojs}:${POSTGRES_PASSWORD:-dojs_dev_password}@postgres:5432/${POSTGRES_DB:-dojs}?schema=public
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      backend:
+        condition: service_healthy
+
+  worker-alpha:
+    build:
+      context: .
+      dockerfile: docker/worker.Dockerfile
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://${POSTGRES_USER:-dojs}:${POSTGRES_PASSWORD:-dojs_dev_password}@postgres:5432/${POSTGRES_DB:-dojs}?schema=public
+      REDIS_URL: redis://redis:6379
+      API_BASE_URL: http://backend:4000/api/v1
+      WORKER_REGISTRATION_SECRET: ${WORKER_REGISTRATION_SECRET:-change-me-worker-registration-secret}
+      WORKER_NAME: worker-alpha
+      WORKER_CONCURRENCY: 4
+    volumes:
+      - dojs_artifacts:/app/backend/artifacts
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      backend:
+        condition: service_healthy
+
+  worker-beta:
+    build:
+      context: .
+      dockerfile: docker/worker.Dockerfile
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://${POSTGRES_USER:-dojs}:${POSTGRES_PASSWORD:-dojs_dev_password}@postgres:5432/${POSTGRES_DB:-dojs}?schema=public
+      REDIS_URL: redis://redis:6379
+      API_BASE_URL: http://backend:4000/api/v1
+      WORKER_REGISTRATION_SECRET: ${WORKER_REGISTRATION_SECRET:-change-me-worker-registration-secret}
+      WORKER_NAME: worker-beta
+      WORKER_CONCURRENCY: 4
+    volumes:
+      - dojs_artifacts:/app/backend/artifacts
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      backend:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+      args:
+        VITE_API_URL: http://localhost:4000/api/v1
+        VITE_WS_URL: http://localhost:4000
+        VITE_ENV_LABEL: PROD
+    ports:
+      - "5174:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  dojs_pgdata:
+  dojs_redisdata:
+  dojs_artifacts:
