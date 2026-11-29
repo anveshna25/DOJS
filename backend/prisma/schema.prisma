@@ -1,0 +1,580 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN
+  OPERATOR
+  VIEWER
+}
+
+enum JobStatus {
+  ACTIVE
+  PAUSED
+  ARCHIVED
+}
+
+enum DependencyCondition {
+  ON_SUCCESS
+  ON_FAILURE
+  ON_ALWAYS
+}
+
+enum ScheduleTargetType {
+  WORKFLOW
+  JOB
+}
+
+enum ScheduleType {
+  IMMEDIATE
+  DELAYED
+  CRON
+}
+
+enum ScheduleStatus {
+  ACTIVE
+  PAUSED
+  COMPLETED
+}
+
+enum MisfirePolicy {
+  SKIP
+  RUN_ONCE
+}
+
+enum TriggerSource {
+  MANUAL
+  CRON
+  DELAYED
+  API
+  REPLAY
+}
+
+enum WorkflowExecutionStatus {
+  PENDING
+  RUNNING
+  RETRYING
+  COMPLETED
+  FAILED
+  CANCELLED
+  DEAD_LETTER
+}
+
+enum TaskRunStatus {
+  PENDING
+  READY
+  QUEUED
+  RUNNING
+  RETRYING
+  SUCCEEDED
+  FAILED
+  DEAD_LETTER
+  CANCELLED
+  SKIPPED
+}
+
+enum WorkerStatus {
+  ONLINE
+  BUSY
+  DRAINING
+  OFFLINE
+}
+
+enum LeaseStatus {
+  ACTIVE
+  RELEASED
+  EXPIRED
+  SUPERSEDED
+}
+
+enum AttemptStatus {
+  RUNNING
+  SUCCEEDED
+  FAILED
+  LEASE_EXPIRED
+  TIMED_OUT
+  CANCELLED
+}
+
+enum FailureClass {
+  RETRYABLE
+  NON_RETRYABLE
+  LEASE_EXPIRED
+  TIMEOUT
+}
+
+enum DlqStatus {
+  UNRESOLVED
+  REPLAYED
+  DISCARDED
+}
+
+enum LogLevel {
+  DEBUG
+  INFO
+  WARN
+  ERROR
+}
+
+model Role {
+  id          String           @id @default(uuid()) @db.Uuid
+  name        UserRole         @unique
+  description String
+  users       User[]
+  permissions RolePermission[]
+  createdAt   DateTime         @default(now()) @map("created_at")
+  updatedAt   DateTime         @updatedAt @map("updated_at")
+
+  @@map("roles")
+}
+
+model Permission {
+  id          String           @id @default(uuid()) @db.Uuid
+  code        String           @unique
+  description String
+  roles       RolePermission[]
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleId       String     @map("role_id") @db.Uuid
+  permissionId String     @map("permission_id") @db.Uuid
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model User {
+  id            String              @id @default(uuid()) @db.Uuid
+  email         String              @unique
+  name          String
+  passwordHash  String              @map("password_hash")
+  roleId        String              @map("role_id") @db.Uuid
+  role          Role                @relation(fields: [roleId], references: [id])
+  isActive      Boolean             @default(true) @map("is_active")
+  lastLoginAt   DateTime?           @map("last_login_at")
+  refreshTokens RefreshToken[]
+  jobsCreated   Job[]
+  workflows     Workflow[]
+  versions      WorkflowVersion[]
+  schedules     Schedule[]
+  executions    WorkflowExecution[]
+  replayedDlqs  DeadLetterRecord[]
+  auditLogs     AuditLog[]
+  createdAt     DateTime            @default(now()) @map("created_at")
+  updatedAt     DateTime            @updatedAt @map("updated_at")
+
+  @@index([roleId])
+  @@map("users")
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at")
+  revokedAt DateTime? @map("revoked_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@map("refresh_tokens")
+}
+
+model Job {
+  id              String              @id @default(uuid()) @db.Uuid
+  name            String
+  slug            String              @unique
+  description     String?
+  handler         String
+  queueName       String              @default("default") @map("queue_name")
+  priority        Int                 @default(50)
+  payloadJson     Json                @default("{}") @map("payload_json")
+  retryPolicyJson Json                @default("{}") @map("retry_policy_json")
+  timeoutMs       Int                 @default(30000) @map("timeout_ms")
+  leaseDurationMs Int                 @default(15000) @map("lease_duration_ms")
+  idempotencyKey  String?             @map("idempotency_key")
+  status          JobStatus           @default(ACTIVE)
+  createdById     String?             @map("created_by_id") @db.Uuid
+  createdBy       User?               @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  tasks           Task[]
+  schedules       Schedule[]
+  executions      WorkflowExecution[]
+  createdAt       DateTime            @default(now()) @map("created_at")
+  updatedAt       DateTime            @updatedAt @map("updated_at")
+
+  @@index([status, queueName])
+  @@map("jobs")
+}
+
+model Task {
+  id              String         @id @default(uuid()) @db.Uuid
+  jobId           String?        @map("job_id") @db.Uuid
+  job             Job?           @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  name            String
+  key             String         @unique
+  description     String?
+  handler         String
+  queueName       String         @default("default") @map("queue_name")
+  priority        Int            @default(50)
+  payloadJson     Json           @default("{}") @map("payload_json")
+  retryPolicyJson Json           @default("{}") @map("retry_policy_json")
+  timeoutMs       Int            @default(30000) @map("timeout_ms")
+  leaseDurationMs Int            @default(15000) @map("lease_duration_ms")
+  workflowNodes   WorkflowNode[]
+  taskRuns        TaskRun[]
+  createdAt       DateTime       @default(now()) @map("created_at")
+  updatedAt       DateTime       @updatedAt @map("updated_at")
+
+  @@index([jobId])
+  @@map("tasks")
+}
+
+model Workflow {
+  id            String              @id @default(uuid()) @db.Uuid
+  name          String
+  slug          String              @unique
+  description   String?
+  isActive      Boolean             @default(true) @map("is_active")
+  latestVersion Int                 @default(1) @map("latest_version")
+  createdById   String?             @map("created_by_id") @db.Uuid
+  createdBy     User?               @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  versions      WorkflowVersion[]
+  schedules     Schedule[]
+  executions    WorkflowExecution[]
+  createdAt     DateTime            @default(now()) @map("created_at")
+  updatedAt     DateTime            @updatedAt @map("updated_at")
+
+  @@map("workflows")
+}
+
+model WorkflowVersion {
+  id             String              @id @default(uuid()) @db.Uuid
+  workflowId     String              @map("workflow_id") @db.Uuid
+  workflow       Workflow            @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  versionNumber  Int                 @map("version_number")
+  definitionJson Json                @map("definition_json")
+  dagHash        String              @map("dag_hash")
+  publishedAt    DateTime            @default(now()) @map("published_at")
+  createdById    String?             @map("created_by_id") @db.Uuid
+  createdBy      User?               @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  nodes          WorkflowNode[]
+  dependencies   TaskDependency[]
+  executions     WorkflowExecution[]
+  createdAt      DateTime            @default(now()) @map("created_at")
+
+  @@unique([workflowId, versionNumber])
+  @@map("workflow_versions")
+}
+
+model WorkflowNode {
+  id                String           @id @default(uuid()) @db.Uuid
+  workflowVersionId String           @map("workflow_version_id") @db.Uuid
+  workflowVersion   WorkflowVersion  @relation(fields: [workflowVersionId], references: [id], onDelete: Cascade)
+  taskId            String?          @map("task_id") @db.Uuid
+  task              Task?            @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  nodeKey           String           @map("node_key")
+  label             String
+  handler           String
+  queueName         String           @default("default") @map("queue_name")
+  priority          Int              @default(50)
+  configPayloadJson Json             @default("{}") @map("config_payload_json")
+  retryPolicyJson   Json             @default("{}") @map("retry_policy_json")
+  timeoutMs         Int              @default(30000) @map("timeout_ms")
+  leaseDurationMs   Int              @default(15000) @map("lease_duration_ms")
+  positionX         Float            @default(0) @map("position_x")
+  positionY         Float            @default(0) @map("position_y")
+  upstreamEdges     TaskDependency[] @relation("DownstreamNode")
+  downstreamEdges   TaskDependency[] @relation("UpstreamNode")
+  taskRuns          TaskRun[]
+
+  @@unique([workflowVersionId, nodeKey])
+  @@map("workflow_nodes")
+}
+
+model TaskDependency {
+  id                String              @id @default(uuid()) @db.Uuid
+  workflowVersionId String              @map("workflow_version_id") @db.Uuid
+  workflowVersion   WorkflowVersion     @relation(fields: [workflowVersionId], references: [id], onDelete: Cascade)
+  upstreamNodeId    String              @map("upstream_node_id") @db.Uuid
+  downstreamNodeId  String              @map("downstream_node_id") @db.Uuid
+  upstreamNode      WorkflowNode        @relation("UpstreamNode", fields: [upstreamNodeId], references: [id], onDelete: Cascade)
+  downstreamNode    WorkflowNode        @relation("DownstreamNode", fields: [downstreamNodeId], references: [id], onDelete: Cascade)
+  condition         DependencyCondition @default(ON_SUCCESS)
+
+  @@unique([workflowVersionId, upstreamNodeId, downstreamNodeId])
+  @@index([downstreamNodeId])
+  @@map("task_dependencies")
+}
+
+model Schedule {
+  id                  String              @id @default(uuid()) @db.Uuid
+  name                String
+  description         String?
+  targetType          ScheduleTargetType  @map("target_type")
+  workflowId          String?             @map("workflow_id") @db.Uuid
+  workflow            Workflow?           @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  jobId               String?             @map("job_id") @db.Uuid
+  job                 Job?                @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  scheduleType        ScheduleType        @map("schedule_type")
+  cronExpression      String?             @map("cron_expression")
+  timezone            String              @default("UTC")
+  runAt               DateTime?           @map("run_at")
+  nextRunAt           DateTime?           @map("next_run_at")
+  lastRunAt           DateTime?           @map("last_run_at")
+  misfirePolicy       MisfirePolicy       @default(RUN_ONCE) @map("misfire_policy")
+  status              ScheduleStatus      @default(ACTIVE)
+  payloadOverrideJson Json                @default("{}") @map("payload_override_json")
+  createdById         String?             @map("created_by_id") @db.Uuid
+  createdBy           User?               @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  executions          WorkflowExecution[]
+  createdAt           DateTime            @default(now()) @map("created_at")
+  updatedAt           DateTime            @updatedAt @map("updated_at")
+
+  @@index([status, nextRunAt])
+  @@map("schedules")
+}
+
+model WorkflowExecution {
+  id                String                  @id @default(uuid()) @db.Uuid
+  executionCode     String                  @unique @map("execution_code")
+  workflowId        String?                 @map("workflow_id") @db.Uuid
+  workflow          Workflow?               @relation(fields: [workflowId], references: [id], onDelete: SetNull)
+  workflowVersionId String?                 @map("workflow_version_id") @db.Uuid
+  workflowVersion   WorkflowVersion?        @relation(fields: [workflowVersionId], references: [id], onDelete: SetNull)
+  jobId             String?                 @map("job_id") @db.Uuid
+  job               Job?                    @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  scheduleId        String?                 @map("schedule_id") @db.Uuid
+  schedule          Schedule?               @relation(fields: [scheduleId], references: [id], onDelete: SetNull)
+  triggerSource     TriggerSource           @map("trigger_source")
+  triggeredById     String?                 @map("triggered_by_id") @db.Uuid
+  triggeredBy       User?                   @relation(fields: [triggeredById], references: [id], onDelete: SetNull)
+  status            WorkflowExecutionStatus @default(PENDING)
+  inputPayloadJson  Json                    @default("{}") @map("input_payload_json")
+  contextJson       Json                    @default("{}") @map("context_json")
+  startedAt         DateTime?               @map("started_at")
+  completedAt       DateTime?               @map("completed_at")
+  durationMs        Int?                    @map("duration_ms")
+  taskRuns          TaskRun[]
+  logs              ExecutionLog[]
+  dlqRecords        DeadLetterRecord[]      @relation("ExecutionDlq")
+  replayOfDlqs      DeadLetterRecord[]      @relation("ReplayExecution")
+  createdAt         DateTime                @default(now()) @map("created_at")
+  updatedAt         DateTime                @updatedAt @map("updated_at")
+
+  @@index([status, createdAt(sort: Desc)])
+  @@index([workflowId, createdAt(sort: Desc)])
+  @@map("workflow_executions")
+}
+
+model TaskRun {
+  id                String            @id @default(uuid()) @db.Uuid
+  workflowExecutionId String          @map("workflow_execution_id") @db.Uuid
+  workflowExecution WorkflowExecution @relation(fields: [workflowExecutionId], references: [id], onDelete: Cascade)
+  workflowNodeId    String?           @map("workflow_node_id") @db.Uuid
+  workflowNode      WorkflowNode?     @relation(fields: [workflowNodeId], references: [id], onDelete: SetNull)
+  taskId            String?           @map("task_id") @db.Uuid
+  task              Task?             @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  taskKey           String            @map("task_key")
+  label             String
+  handler           String
+  queueName         String            @default("default") @map("queue_name")
+  priority          Int               @default(50)
+  status            TaskRunStatus     @default(PENDING)
+  attemptCount      Int               @default(0) @map("attempt_count")
+  maxAttempts       Int               @default(3) @map("max_attempts")
+  retryPolicyJson   Json              @default("{}") @map("retry_policy_json")
+  timeoutMs         Int               @default(30000) @map("timeout_ms")
+  leaseDurationMs   Int               @default(15000) @map("lease_duration_ms")
+  fencingToken      Int               @default(0) @map("fencing_token")
+  idempotencyKey    String?           @map("idempotency_key")
+  inputPayloadJson  Json              @default("{}") @map("input_payload_json")
+  outputPayloadJson Json?             @map("output_payload_json")
+  lastErrorMessage  String?           @map("last_error_message")
+  lastErrorClass    FailureClass?     @map("last_error_class")
+  nextRunAt         DateTime?         @map("next_run_at")
+  queuedAt          DateTime?         @map("queued_at")
+  startedAt         DateTime?         @map("started_at")
+  completedAt       DateTime?         @map("completed_at")
+  durationMs        Int?              @map("duration_ms")
+  leases            TaskLease[]
+  attempts          TaskAttempt[]
+  logs              ExecutionLog[]
+  dlqRecord         DeadLetterRecord?
+  createdAt         DateTime          @default(now()) @map("created_at")
+  updatedAt         DateTime          @updatedAt @map("updated_at")
+
+  @@index([status, queueName, nextRunAt, priority(sort: Desc), createdAt])
+  @@index([workflowExecutionId, status])
+  @@index([idempotencyKey])
+  @@map("task_runs")
+}
+
+model Worker {
+  id               String            @id @default(uuid()) @db.Uuid
+  workerCode       String            @unique @map("worker_code")
+  hostname         String
+  pid              Int
+  version          String            @default("0.1.0")
+  capabilitiesJson Json              @default("[]") @map("capabilities_json")
+  queuesJson       Json              @default("[]") @map("queues_json")
+  concurrency      Int               @default(4)
+  activeTaskCount  Int               @default(0) @map("active_task_count")
+  status           WorkerStatus      @default(ONLINE)
+  authTokenHash    String            @map("auth_token_hash")
+  cpuLoadPercent   Float             @default(0) @map("cpu_load_percent")
+  memoryUsageMb    Float             @default(0) @map("memory_usage_mb")
+  completedCount   Int               @default(0) @map("completed_count")
+  failedCount      Int               @default(0) @map("failed_count")
+  lastHeartbeatAt  DateTime          @default(now()) @map("last_heartbeat_at")
+  registeredAt     DateTime          @default(now()) @map("registered_at")
+  deregisteredAt   DateTime?         @map("deregistered_at")
+  heartbeats       WorkerHeartbeat[]
+  leases           TaskLease[]
+  attempts         TaskAttempt[]
+  logs             ExecutionLog[]
+  dlqRecords       DeadLetterRecord[]
+  auditLogs        AuditLog[]
+  updatedAt        DateTime          @updatedAt @map("updated_at")
+
+  @@index([status, lastHeartbeatAt])
+  @@map("workers")
+}
+
+model WorkerHeartbeat {
+  id              String       @id @default(uuid()) @db.Uuid
+  workerId        String       @map("worker_id") @db.Uuid
+  worker          Worker       @relation(fields: [workerId], references: [id], onDelete: Cascade)
+  status          WorkerStatus
+  activeTaskCount Int          @map("active_task_count")
+  cpuLoadPercent  Float        @map("cpu_load_percent")
+  memoryUsageMb   Float        @map("memory_usage_mb")
+  sequence        Int
+  recordedAt      DateTime     @default(now()) @map("recorded_at")
+
+  @@index([workerId, recordedAt(sort: Desc)])
+  @@map("worker_heartbeats")
+}
+
+model TaskLease {
+  id            String      @id @default(uuid()) @db.Uuid
+  taskRunId     String      @map("task_run_id") @db.Uuid
+  taskRun       TaskRun     @relation(fields: [taskRunId], references: [id], onDelete: Cascade)
+  workerId      String      @map("worker_id") @db.Uuid
+  worker        Worker      @relation(fields: [workerId], references: [id], onDelete: Cascade)
+  fencingToken  Int         @map("fencing_token")
+  status        LeaseStatus @default(ACTIVE)
+  acquiredAt    DateTime    @default(now()) @map("acquired_at")
+  lastRenewedAt DateTime    @default(now()) @map("last_renewed_at")
+  expiresAt     DateTime    @map("expires_at")
+  releasedAt    DateTime?   @map("released_at")
+
+  @@unique([taskRunId, fencingToken])
+  @@index([status, expiresAt])
+  @@index([workerId, status])
+  @@map("task_leases")
+}
+
+model TaskAttempt {
+  id            String        @id @default(uuid()) @db.Uuid
+  taskRunId     String        @map("task_run_id") @db.Uuid
+  taskRun       TaskRun       @relation(fields: [taskRunId], references: [id], onDelete: Cascade)
+  workerId      String?       @map("worker_id") @db.Uuid
+  worker        Worker?       @relation(fields: [workerId], references: [id], onDelete: SetNull)
+  attemptNumber Int           @map("attempt_number")
+  fencingToken  Int           @map("fencing_token")
+  status        AttemptStatus @default(RUNNING)
+  errorClass    FailureClass? @map("error_class")
+  errorMessage  String?       @map("error_message")
+  durationMs    Int?          @map("duration_ms")
+  startedAt     DateTime      @default(now()) @map("started_at")
+  endedAt       DateTime?     @map("ended_at")
+
+  @@unique([taskRunId, attemptNumber])
+  @@index([workerId, startedAt(sort: Desc)])
+  @@map("task_attempts")
+}
+
+model ExecutionLog {
+  id                  String             @id @default(uuid()) @db.Uuid
+  workflowExecutionId String?            @map("workflow_execution_id") @db.Uuid
+  workflowExecution   WorkflowExecution? @relation(fields: [workflowExecutionId], references: [id], onDelete: Cascade)
+  taskRunId           String?            @map("task_run_id") @db.Uuid
+  taskRun             TaskRun?           @relation(fields: [taskRunId], references: [id], onDelete: Cascade)
+  workerId            String?            @map("worker_id") @db.Uuid
+  worker              Worker?            @relation(fields: [workerId], references: [id], onDelete: SetNull)
+  attemptNumber       Int?               @map("attempt_number")
+  level               LogLevel           @default(INFO)
+  eventType           String             @default("LOG") @map("event_type")
+  message             String
+  metadataJson        Json               @default("{}") @map("metadata_json")
+  timestamp           DateTime           @default(now())
+
+  @@index([workflowExecutionId, timestamp])
+  @@index([taskRunId, timestamp])
+  @@index([level, timestamp(sort: Desc)])
+  @@map("execution_logs")
+}
+
+model DeadLetterRecord {
+  id                  String             @id @default(uuid()) @db.Uuid
+  taskRunId           String             @unique @map("task_run_id") @db.Uuid
+  taskRun             TaskRun            @relation(fields: [taskRunId], references: [id], onDelete: Cascade)
+  workflowExecutionId String             @map("workflow_execution_id") @db.Uuid
+  workflowExecution   WorkflowExecution  @relation("ExecutionDlq", fields: [workflowExecutionId], references: [id], onDelete: Cascade)
+  workerId            String?            @map("worker_id") @db.Uuid
+  worker              Worker?            @relation(fields: [workerId], references: [id], onDelete: SetNull)
+  handler             String
+  queueName           String             @map("queue_name")
+  payloadJson         Json               @map("payload_json")
+  errorClass          FailureClass       @map("error_class")
+  errorMessage        String             @map("error_message")
+  stackTrace          String?            @map("stack_trace")
+  attemptsExhausted   Int                @map("attempts_exhausted")
+  status              DlqStatus          @default(UNRESOLVED)
+  replayedAt          DateTime?          @map("replayed_at")
+  replayedById        String?            @map("replayed_by_id") @db.Uuid
+  replayedBy          User?              @relation(fields: [replayedById], references: [id], onDelete: SetNull)
+  replayExecutionId   String?            @map("replay_execution_id") @db.Uuid
+  replayExecution     WorkflowExecution? @relation("ReplayExecution", fields: [replayExecutionId], references: [id], onDelete: SetNull)
+  createdAt           DateTime           @default(now()) @map("created_at")
+  updatedAt           DateTime           @updatedAt @map("updated_at")
+
+  @@index([status, createdAt(sort: Desc)])
+  @@map("dead_letter_records")
+}
+
+model AuditLog {
+  id            String   @id @default(uuid()) @db.Uuid
+  actorUserId   String?  @map("actor_user_id") @db.Uuid
+  actorUser     User?    @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+  actorWorkerId String?  @map("actor_worker_id") @db.Uuid
+  actorWorker   Worker?  @relation(fields: [actorWorkerId], references: [id], onDelete: SetNull)
+  action        String
+  resourceType  String   @map("resource_type")
+  resourceId    String?  @map("resource_id")
+  detailsJson   Json     @default("{}") @map("details_json")
+  ipAddress     String?  @map("ip_address")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  @@index([resourceType, createdAt(sort: Desc)])
+  @@index([actorUserId, createdAt(sort: Desc)])
+  @@map("audit_logs")
+}
+
+model SystemSetting {
+  key         String   @id
+  valueJson   Json     @map("value_json")
+  description String
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("system_settings")
+}

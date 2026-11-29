@@ -1,0 +1,37 @@
+{
+  "name": "dojs-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "DOJS - Distributed Orchestration and Job Scheduling System",
+  "workspaces": [
+    "packages/*",
+    "backend",
+    "scheduler",
+    "worker",
+    "frontend"
+  ],
+  "scripts": {
+    "db:generate": "npm run db:generate --workspace=backend",
+    "db:migrate": "npm run db:migrate --workspace=backend",
+    "db:migrate:deploy": "npm run db:migrate:deploy --workspace=backend",
+    "db:seed": "npm run db:seed --workspace=backend",
+    "dev:backend": "npm run dev --workspace=backend",
+    "dev:scheduler": "npm run dev --workspace=scheduler",
+    "dev:worker": "npm run dev --workspace=worker",
+    "dev:frontend": "npm run dev --workspace=frontend",
+    "build": "npm run build --workspace=packages/shared && npm run build --workspace=backend && npm run build --workspace=scheduler && npm run build --workspace=worker && npm run build --workspace=frontend",
+    "typecheck": "npm run typecheck --workspace=packages/shared && npm run typecheck --workspace=backend && npm run typecheck --workspace=scheduler && npm run typecheck --workspace=worker && npm run typecheck --workspace=frontend",
+    "test": "npm test --workspace=packages/shared && npm test --workspace=scheduler && npm test --workspace=backend"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.15",
+    "typescript": "^5.8.3",
+    "vitest": "^3.2.4"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "prisma@6.19.3": true,
+    "@prisma/client@6.19.3": true,
+    "@prisma/engines@6.19.3": true
+  }
+}
