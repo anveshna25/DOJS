@@ -1,0 +1,250 @@
+/* Hallmark · scope: app · theme: midnight-graphite · posture: restrained · modes: dark · waives: 37 */
+@import "tailwindcss";
+@import "./styles/tokens.css";
+@import "@xyflow/react/dist/style.css";
+
+@layer base {
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
+  }
+
+  h1,
+  h2,
+  h3 {
+    color: var(--text-primary);
+    text-wrap: balance;
+    margin: 0;
+  }
+
+  ::selection {
+    background: var(--accent-soft-bg);
+    color: var(--text-primary);
+  }
+}
+
+.font-mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.surface-panel {
+  background-color: var(--bg-surface-1);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.surface-raised {
+  background-color: var(--bg-surface-2);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-focus);
+  outline-offset: 2px;
+}
+
+.dojs-input {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  min-height: 36px;
+  padding: 8px 12px;
+  font-size: 13.5px;
+  outline: 2px solid transparent;
+  outline-offset: -3px;
+  transition: border-color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+}
+
+.dojs-input:hover:not(:disabled) {
+  background-color: var(--bg-surface-1);
+}
+
+.dojs-input:focus-visible {
+  outline-color: var(--accent-focus);
+  border-color: var(--accent-focus);
+}
+
+.dojs-input:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.dojs-input:user-invalid,
+.dojs-input[aria-invalid="true"] {
+  border-color: var(--err-fg);
+}
+
+.dojs-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-surface-2);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+}
+
+.dojs-btn:hover:not(:disabled) {
+  background-color: var(--bg-surface-3);
+  border-color: var(--text-muted);
+}
+
+.dojs-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.dojs-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.dojs-btn-primary {
+  background-color: var(--accent-primary);
+  border-color: var(--accent-primary);
+  color: var(--accent-ink);
+}
+
+.dojs-btn-primary:hover:not(:disabled) {
+  background-color: var(--accent-primary-hover);
+  border-color: var(--accent-primary-hover);
+}
+
+.dojs-btn-danger {
+  background-color: var(--err-bg);
+  border-color: var(--err-border);
+  color: var(--err-fg);
+}
+
+.dojs-btn-danger:hover:not(:disabled) {
+  background-color: var(--err-bg-hover);
+}
+
+dialog.dojs-dialog {
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  background-color: var(--bg-surface-1);
+  color: var(--text-primary);
+  max-width: min(92vw, 680px);
+  width: 100%;
+  max-height: min(86dvh, 46rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+dialog.dojs-dialog::backdrop {
+  background-color: var(--backdrop-scrim);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.table-scroll-region {
+  overflow-x: auto;
+  max-width: 100%;
+  container-type: inline-size;
+}
+
+.dojs-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.dojs-table th {
+  text-align: left;
+  font-weight: 500;
+  color: var(--text-muted);
+  font-size: 12px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface-1);
+  white-space: nowrap;
+}
+
+.dojs-table th:has(> button) {
+  padding: 0;
+}
+
+.dojs-table th > button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: 8px 12px;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dojs-table th > button:hover {
+  color: var(--text-primary);
+}
+
+.dojs-table td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  vertical-align: middle;
+}
+
+.dojs-table tbody tr:hover td {
+  background-color: var(--bg-surface-2);
+}
+
+.react-flow {
+  background-color: var(--bg-canvas);
+  --xy-background-color: var(--bg-canvas);
+  --xy-controls-button-background-color: var(--bg-surface-2);
+  --xy-controls-button-border-color: var(--border-subtle);
+  --xy-controls-button-color: var(--text-primary);
+}
+
+.visually-hidden {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
