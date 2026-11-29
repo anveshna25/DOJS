@@ -1,6 +1,7 @@
 services:
   postgres:
     image: postgres:17-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-dojs}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dojs_dev_password}
@@ -17,6 +18,7 @@ services:
 
   redis:
     image: redis:7-alpine
+    restart: unless-stopped
     command: ["redis-server", "--appendonly", "yes"]
     ports:
       - "6379:6379"
@@ -32,6 +34,7 @@ services:
     build:
       context: .
       dockerfile: docker/backend.Dockerfile
+    restart: unless-stopped
     environment:
       NODE_ENV: production
       PORT: 4000
@@ -58,6 +61,7 @@ services:
     build:
       context: .
       dockerfile: docker/scheduler.Dockerfile
+    restart: unless-stopped
     environment:
       NODE_ENV: production
       DATABASE_URL: postgresql://${POSTGRES_USER:-dojs}:${POSTGRES_PASSWORD:-dojs_dev_password}@postgres:5432/${POSTGRES_DB:-dojs}?schema=public
@@ -74,6 +78,7 @@ services:
     build:
       context: .
       dockerfile: docker/worker.Dockerfile
+    restart: unless-stopped
     environment:
       NODE_ENV: production
       DATABASE_URL: postgresql://${POSTGRES_USER:-dojs}:${POSTGRES_PASSWORD:-dojs_dev_password}@postgres:5432/${POSTGRES_DB:-dojs}?schema=public
@@ -96,6 +101,7 @@ services:
     build:
       context: .
       dockerfile: docker/worker.Dockerfile
+    restart: unless-stopped
     environment:
       NODE_ENV: production
       DATABASE_URL: postgresql://${POSTGRES_USER:-dojs}:${POSTGRES_PASSWORD:-dojs_dev_password}@postgres:5432/${POSTGRES_DB:-dojs}?schema=public
@@ -122,6 +128,7 @@ services:
         VITE_API_URL: http://localhost:4000/api/v1
         VITE_WS_URL: http://localhost:4000
         VITE_ENV_LABEL: PROD
+    restart: unless-stopped
     ports:
       - "5174:80"
     depends_on:
