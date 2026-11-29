@@ -1,0 +1,66 @@
+/* Hallmark · scope: app · theme: midnight-graphite · posture: restrained · modes: dark · waives: 37 */
+:root {
+  color-scheme: dark;
+
+  /* Surface Elevation Ladder */
+  --bg-canvas: oklch(15.2% 0.012 252);
+  --bg-surface-1: oklch(17.8% 0.013 252);
+  --bg-surface-2: oklch(20.8% 0.014 252);
+  --bg-surface-3: oklch(24.2% 0.016 252);
+  --backdrop-scrim: oklch(8% 0.01 252 / 0.72);
+
+  /* Rules & Interactive Edges */
+  --border-subtle: oklch(27.5% 0.016 252);
+  --border-strong: oklch(38.5% 0.018 252);
+
+  /* Ink Hierarchy */
+  --text-primary: oklch(92.5% 0.008 250);
+  --text-secondary: oklch(78% 0.012 252);
+  --text-muted: oklch(68% 0.012 252);
+
+  /* Accent (Restrained Signal Blue, >5.5:1 button contrast) */
+  --accent-primary: oklch(52% 0.175 248);
+  --accent-primary-hover: oklch(58% 0.175 248);
+  --accent-ink: oklch(98% 0.004 250);
+  --accent-focus: oklch(72% 0.175 245);
+  --accent-soft-bg: oklch(24% 0.05 248);
+  --accent-soft-border: oklch(45% 0.11 248);
+
+  /* Semantic Status Signals */
+  --ok-fg: oklch(77% 0.145 158);
+  --ok-bg: oklch(22% 0.045 158);
+  --ok-border: oklch(42% 0.09 158);
+
+  --active-fg: oklch(76% 0.135 246);
+  --active-bg: oklch(22% 0.045 246);
+  --active-border: oklch(42% 0.095 246);
+
+  --warn-fg: oklch(79% 0.145 80);
+  --warn-bg: oklch(24% 0.045 80);
+  --warn-border: oklch(45% 0.095 80);
+
+  --err-fg: oklch(75% 0.155 24);
+  --err-bg: oklch(22% 0.055 24);
+  --err-bg-hover: oklch(27% 0.065 24);
+  --err-border: oklch(44% 0.11 24);
+
+  --neutral-fg: oklch(76% 0.014 252);
+  --neutral-bg: oklch(22% 0.015 252);
+  --neutral-border: oklch(36% 0.016 252);
+
+  /* Typography */
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Radii & Motion */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+
+  --dur-micro: 120ms;
+  --dur-short: 200ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+  accent-color: var(--accent-primary);
+  scrollbar-color: oklch(38% 0.015 252) var(--bg-surface-1);
+}
