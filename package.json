@@ -20,7 +20,7 @@
     "dev:worker": "npm run dev --workspace=worker",
     "dev:frontend": "npm run dev --workspace=frontend",
     "build": "npm run build --workspace=packages/shared && npm run build --workspace=backend && npm run build --workspace=scheduler && npm run build --workspace=worker && npm run build --workspace=frontend",
-    "typecheck": "npm run typecheck --workspace=packages/shared && npm run typecheck --workspace=backend && npm run typecheck --workspace=scheduler && npm run typecheck --workspace=worker && npm run typecheck --workspace=frontend",
+    "typecheck": "npm run build --workspace=packages/shared && npm run typecheck --workspace=packages/shared && npm run typecheck --workspace=backend && npm run typecheck --workspace=scheduler && npm run typecheck --workspace=worker && npm run typecheck --workspace=frontend",
     "test": "npm test --workspace=packages/shared && npm test --workspace=scheduler && npm test --workspace=backend"
   },
   "devDependencies": {

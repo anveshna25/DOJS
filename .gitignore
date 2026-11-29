@@ -7,7 +7,7 @@ dist/
 build/
 coverage/
 *.tsbuildinfo
-backend/artifacts/
+/backend/artifacts/
 *.pdf
 
 # Environment files
@@ -18,8 +18,8 @@ backend/artifacts/
 # Logs & runtime state
 *.log
 npm-debug.log*
-logs/
-tmp/
+/logs/
+/tmp/
 .hallmark/
 
 # IDE & OS
