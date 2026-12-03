@@ -65,7 +65,7 @@ export function SettingsPage() {
   const h = healthRes?.data;
 
   return (
-    <div className="max-w-3xl space-y-5">
+    <div className="mx-auto w-full max-w-5xl space-y-6">
       <div>
         <h1 className="text-[19px] font-semibold">System settings & health</h1>
         <p className="text-[13px]" style={{ color: "var(--text-secondary)" }}>
