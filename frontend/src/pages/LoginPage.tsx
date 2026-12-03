@@ -34,7 +34,7 @@ export function LoginPage() {
         body: JSON.stringify({ email, password }),
       });
       setSession(res.data);
-      navigate("/");
+      navigate("/console");
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : "Authentication failed");
     } finally {
