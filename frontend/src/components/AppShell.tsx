@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   Activity,
+  ArrowLeft,
   BarChart3,
   Briefcase,
   CalendarClock,
@@ -12,22 +13,26 @@ import {
   ListChecks,
   LogOut,
   Menu,
+  Moon,
   PlaySquare,
+  Plus,
   Search,
   Settings,
   Shield,
+  Sun,
   Terminal,
   X,
 } from "lucide-react";
 import { useAuthStore } from "../store/authStore";
 import { useRealtimeStore } from "../store/realtimeStore";
+import { useTheme } from "../store/themeStore";
 import { CommandPalette } from "./CommandPalette";
 
 const NAV_GROUPS = [
   {
     title: "Orchestrate",
     items: [
-      { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
+      { to: "/console", label: "Control Plane", icon: LayoutDashboard, end: true },
       { to: "/executions", label: "Executions", icon: PlaySquare },
       { to: "/workflows", label: "Workflows", icon: GitBranch },
       { to: "/jobs", label: "Jobs", icon: Briefcase },
@@ -65,6 +70,7 @@ export function AppShell() {
   const navigate = useNavigate();
   const { user, clearSession } = useAuthStore();
   const { connected, toasts, dismissToast } = useRealtimeStore();
+  const { theme, toggleTheme } = useTheme();
   const envLabel = import.meta.env.VITE_ENV_LABEL ?? "DEV";
 
   useEffect(() => {
@@ -125,7 +131,7 @@ export function AppShell() {
             className="font-mono-num text-[15px] font-semibold tracking-tight"
             style={{ color: "var(--text-primary)" }}
           >
-            dojs
+            DOJS
           </NavLink>
           <button
             type="button"
@@ -197,51 +203,48 @@ export function AppShell() {
       {/* Main Content Workspace */}
       <div className="flex min-w-0 flex-1 flex-col">
         <header
-          className="sticky top-0 z-20 flex h-12 items-center gap-3 px-4"
+          className="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 px-4 sm:px-6 backdrop-blur-md"
           style={{
             backgroundColor: "var(--bg-surface-1)",
             borderBottom: "1px solid var(--border-subtle)",
           }}
         >
-          <button
-            type="button"
-            onClick={() => setSidebarOpen(true)}
-            aria-label="Open navigation menu"
-            className="inline-flex h-8 w-8 items-center justify-center rounded border border-[var(--border-subtle)] lg:hidden"
-          >
-            <Menu size={16} aria-hidden="true" />
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(true)}
+              aria-label="Open navigation menu"
+              className="inline-flex h-8 w-8 items-center justify-center rounded border border-[var(--border-subtle)] lg:hidden"
+            >
+              <Menu size={16} aria-hidden="true" />
+            </button>
 
-          <span
-            className="font-mono-num rounded px-1.5 py-0.5 text-[11px] font-medium"
-            style={{
-              color: "var(--warn-fg)",
-              backgroundColor: "var(--warn-bg)",
-              border: "1px solid var(--warn-border)",
-            }}
-          >
-            {envLabel}
-          </span>
-
-          <div
-            role="status"
-            aria-live="polite"
-            className="font-mono-num inline-flex items-center gap-1.5 rounded px-2 py-0.5 text-[11.5px] whitespace-nowrap"
-            style={{
-              color: connected ? "var(--ok-fg)" : "var(--warn-fg)",
-              backgroundColor: connected ? "var(--ok-bg)" : "var(--warn-bg)",
-              border: `1px solid ${connected ? "var(--ok-border)" : "var(--warn-border)"}`,
-            }}
-          >
-            <Activity size={12} aria-hidden="true" />
-            <span className="sm:hidden">{connected ? "Live" : "Offline"}</span>
-            <span className="hidden sm:inline">{connected ? "Socket connected" : "Reconnecting"}</span>
+            <button
+              type="button"
+              onClick={() => navigate("/")}
+              className="dojs-btn text-[12px] py-1 px-2.5"
+              title="Back to Home"
+            >
+              <ArrowLeft size={13} aria-hidden="true" />
+              <span className="hidden sm:inline">Home</span>
+            </button>
           </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="dojs-btn text-[12px] py-1 px-2.5"
+              aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+              title={theme === "dark" ? "Light mode" : "Dark mode"}
+            >
+              {theme === "dark" ? <Sun size={14} aria-hidden="true" /> : <Moon size={14} aria-hidden="true" />}
+            </button>
 
           <button
             type="button"
             onClick={() => setCmdOpen(true)}
-            className="dojs-btn ml-auto min-w-0 flex-1 justify-between text-[12.5px] whitespace-nowrap sm:min-w-[200px] sm:flex-none"
+            className="dojs-btn min-w-0 flex-1 justify-between text-[12.5px] whitespace-nowrap sm:min-w-[200px] sm:flex-none"
             style={{ color: "var(--text-muted)" }}
           >
             <span className="inline-flex items-center gap-2">
@@ -250,10 +253,13 @@ export function AppShell() {
             </span>
             <kbd className="font-mono-num text-[11px]">Ctrl K</kbd>
           </button>
+          </div>
         </header>
 
         <main className="flex-1 p-4 md:p-6">
-          <Outlet />
+          <div className="w-full">
+            <Outlet />
+          </div>
         </main>
       </div>
 
