@@ -87,7 +87,8 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search routes, executions, workflows, or workers"
           aria-label="Search command palette"
-          className="dojs-input w-full pl-9"
+          className="dojs-input w-full"
+          style={{ paddingLeft: "2.4rem" }}
         />
       </div>
 
