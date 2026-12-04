@@ -10,10 +10,12 @@
     padding: 0;
     background-color: var(--bg-canvas);
     background-image:
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 900' fill='none'%3E%3Cpath d='M-120 220C220 90 480 390 860 210C1180 60 1360 260 1580 160' stroke='%233b82f6' stroke-opacity='0.18' stroke-width='2'/%3E%3Cpath d='M-120 280C240 150 510 440 890 260C1210 110 1380 310 1580 220' stroke='%230ea5e9' stroke-opacity='0.14' stroke-width='1.5'/%3E%3Cpath d='M-100 640C280 510 560 790 940 600C1240 450 1400 660 1580 560' stroke='%233b82f6' stroke-opacity='0.16' stroke-width='2'/%3E%3Cpath d='M-100 700C300 570 590 840 970 660C1270 510 1420 710 1580 620' stroke='%236366f1' stroke-opacity='0.12' stroke-width='1.5'/%3E%3C/svg%3E"),
-      radial-gradient(ellipse 80% 50% at 10% 0%, oklch(60% 0.18 250 / 0.18), transparent 60%),
-      radial-gradient(ellipse 70% 50% at 90% 15%, oklch(68% 0.15 195 / 0.14), transparent 60%);
-    background-size: cover, auto, auto;
+      linear-gradient(to right, oklch(55% 0.12 250 / 0.06) 1px, transparent 1px),
+      linear-gradient(to bottom, oklch(55% 0.12 250 / 0.06) 1px, transparent 1px),
+      radial-gradient(ellipse 75% 50% at 50% -10%, oklch(58% 0.20 255 / 0.22), transparent 65%),
+      radial-gradient(ellipse 60% 45% at 85% 25%, oklch(64% 0.16 200 / 0.16), transparent 60%),
+      radial-gradient(ellipse 55% 45% at 15% 85%, oklch(58% 0.18 280 / 0.14), transparent 60%);
+    background-size: 48px 48px, 48px 48px, auto, auto, auto;
     background-attachment: fixed;
     color: var(--text-primary);
     font-family: var(--font-sans);
