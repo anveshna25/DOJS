@@ -184,7 +184,7 @@ export function LandingPage() {
               Capabilities
             </a>
             <a
-              href="http://localhost:4000/api/v1/docs/"
+              href={`${import.meta.env.VITE_API_URL ?? "http://localhost:4000/api/v1"}/docs/`}
               target="_blank"
               rel="noreferrer"
               className="text-[13.5px] font-medium opacity-80 hover:opacity-100"
